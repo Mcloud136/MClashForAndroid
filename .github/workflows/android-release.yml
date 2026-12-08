@@ -397,7 +397,7 @@ jobs:
   sign-apk:
     name: Sign APK (release env)
     needs: [build-app, verify-version]
-    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.build-app.result == 'success'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     environment:
       name: release
     runs-on: ubuntu-latest
@@ -505,7 +505,7 @@ jobs:
   sign-manifest:
     name: Sign update manifest (release env, Ed25519)
     needs: [gate, verify-version]
-    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.gate.result == 'success'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     environment:
       name: release
     runs-on: ubuntu-latest
@@ -612,7 +612,7 @@ jobs:
   publish-assets:
     name: Publish APKs (Gitee first, GitHub prerelease second)
     needs: [verify-signed-manifest, gate, verify-version]
-    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.verify-signed-manifest.result == 'success' && needs.gate.result == 'success'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     environment:
       name: release
     runs-on: ubuntu-latest
@@ -690,7 +690,7 @@ jobs:
   update-raw-manifest:
     name: Update raw manifests (Gitee first, GitHub second)
     needs: [publish-assets, verify-version]
-    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.publish-assets.result == 'success'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     environment:
       name: release
     runs-on: ubuntu-latest
@@ -746,7 +746,7 @@ jobs:
   publish-github-release:
     name: Mark GitHub release latest
     needs: [update-raw-manifest, verify-version]
-    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.update-raw-manifest.result == 'success'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     environment:
       name: release
     runs-on: ubuntu-latest
