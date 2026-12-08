@@ -11,28 +11,30 @@ STAMP="${ROOT_DIR}/core-android/build/panel-stamp.txt"
 MODE=preflight
 SECRET_FILE="${PANEL_SECRET_FILE:-}"
 ALLOW_SHARED_HOST=0
+BUILD_CORE=0
 
 usage() {
   cat <<'EOF'
 Usage:
   build-panel-android.sh [--preflight|--build] [--secret-file PATH]
                          [--out-dir DIR] [--stamp FILE] [--ndk DIR]
-                         [--allow-shared-host]
+                         [--allow-shared-host] [--build-core]
 
 Purpose:
   在受控 secret 构建机构建 libmclash_panel.so（x86_64 + arm64-v8a），
-  生成 core-android/build/panel-stamp.txt（ABI + SHA-256）。不在共享主机/CI 运行。
+  生成 core-android/build/panel-stamp.txt（ABI + SHA-256）。不在 共享主机/CI 运行。
 
 Security:
   - secret 文件必须在仓库外，且为普通文件（非 symlink）、权限 600、属主为当前用户；
   - 临时写入 rust/client-panel/sec-password.txt，trap 在退出时删除；
   - 不输出 secret 内容，不把 secret 写入日志、stamp 或输出目录；
   - 若目标 secret 文件已存在则拒绝覆盖；
-  - 检测 CI/共享主机标识默认拒绝；仅受控主机可显式 --allow-shared-host。
+  - 检测 CI/共享主机 标识默认拒绝；仅受控主机可显式 --allow-shared-host。
 
 Requirements:
   ANDROID_NDK_HOME / --ndk 指向 NDK r30；cargo + cargo-ndk；panel 源码。
   --preflight 只做前置校验；--build 才执行双 ABI 构建。
+  --build-core：在 secret 生命周期内先构建 libmclash_core.so（W4 CI 用；core 依赖 client-panel）。
 
 Exit:
   0 通过；2 参数/校验失败；3 缺少 secret/NDK/toolchain；4 构建或产物校验失败。
@@ -79,6 +81,10 @@ while [ $# -gt 0 ]; do
       ALLOW_SHARED_HOST=1
       shift
       ;;
+    --build-core)
+      BUILD_CORE=1
+      shift
+      ;;
     *)
       echo "unknown arg $1" >&2
       usage >&2
@@ -99,7 +105,7 @@ cargo ndk --version >/dev/null 2>&1 || fail_preflight "cargo-ndk not installed"
 [ -f "${ROOT_DIR}/rust/panel-jni/Cargo.toml" ] || fail_preflight "panel JNI crate missing"
 
 if [ -n "${CI:-}" ] || [ -n "${SOPS_HOST:-}" ] || [ -n "${MCLASH_SOPS:-}" ]; then
-  [ "$ALLOW_SHARED_HOST" = 1 ] || fail_preflight "CI/shared host detected; use a controlled secret host (or explicit --allow-shared-host)"
+  [ "$ALLOW_SHARED_HOST" = 1 ] || fail_preflight "CI/共享主机 host detected; use a controlled secret host (or explicit --allow-shared-host)"
 fi
 
 [ -n "$SECRET_FILE" ] || fail_preflight "PANEL_SECRET_FILE / --secret-file is required (outside repo, not read)"
@@ -138,9 +144,14 @@ trap cleanup EXIT
 install -m 600 "$SECRET_ABS" "$DEST_SECRET"
 CREATED_SECRET=1
 
-echo "== panel build: x86_64 + arm64-v8a =="
 export ANDROID_NDK_HOME="$NDK"
 export ANDROID_NDK_ROOT="$NDK"
+if [ "$BUILD_CORE" = 1 ]; then
+  echo "== core build (panel secret present): x86_64 + arm64-v8a =="
+  bash "$ROOT_DIR/scripts/build-core-android.sh"
+fi
+
+echo "== panel build: x86_64 + arm64-v8a =="
 (cd "$ROOT_DIR/rust" && cargo ndk -t x86_64 -t arm64-v8a -o "$OUT_DIR" \
   build --release -p mclash-panel-jni)
 
