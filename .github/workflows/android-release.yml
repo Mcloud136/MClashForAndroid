@@ -584,10 +584,19 @@ jobs:
   verify-signed-manifest:
     name: Verify signed manifest vs APK (built-in pubkey)
     needs: [sign-manifest, sign-apk, verify-version]
-    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.sign-manifest.result == 'success' && needs.sign-apk.result == 'success'
+    if: always() && github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Verify prerequisites
+        run: |
+          set -euo pipefail
+          ok=1
+          for r in "${{ needs.sign-manifest.result }}" "${{ needs.sign-apk.result }}" "${{ needs.verify-version.result }}"; do
+            if [ "$r" != "success" ]; then echo "prerequisite not successful: $r"; ok=0; fi
+          done
+          [ "$ok" = 1 ]
+
       - name: Checkout (CI scripts only)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
