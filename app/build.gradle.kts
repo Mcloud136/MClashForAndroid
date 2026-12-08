@@ -15,8 +15,8 @@ val keystoreProps = Properties().apply {
 // 缺省为空（release 下载安装会 fail-closed 为 pin_missing）。
 // W4 CI 接线：版本与公钥可由 -P 注入（mclashVersionCode/mclashVersionName/
 // mclashUpdatePublicKeyHex），缺省保持本地构建原值不变。
-val fallbackVersionCode = 200
-val fallbackVersionName = "0.2.0"
+val fallbackVersionCode = 1
+val fallbackVersionName = "0.0.1-beta"
 val fallbackUpdatePublicKeyHex = "de8f9f3f26aec4a3e06b549d0be8b137bf28f351a61e7ff10c1a1333f2ddf733"
 
 fun nonEmptyProperty(name: String): String? =
@@ -28,7 +28,7 @@ val appVersionCode = nonEmptyProperty("mclashVersionCode")?.let { raw ->
 } ?: fallbackVersionCode
 
 val appVersionName = nonEmptyProperty("mclashVersionName")?.also { raw ->
-    require(raw.matches(Regex("^[0-9]+\\.[0-9]+\\.[0-9]+$"))) { "mclashVersionName must be x.y.z" }
+    require(raw.matches(Regex("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"))) { "mclashVersionName must be x.y.z or x.y.z-pre" }
 } ?: fallbackVersionName
 
 val updatePublicKeyHex = (nonEmptyProperty("mclashUpdatePublicKeyHex")?.also { raw ->

@@ -1,4 +1,4 @@
-# Android 更新链发布工作流（W4，设计 docs/design/android-update-chain-design-2026-12-07.md §5）
+# Android 更新链发布工作流（W4，设计 设计文档 §5）
 #
 # 触发：
 #   - push tag v*：完整发布（签名/双源发布/raw 清单/标 latest/post-publish 复验）
@@ -79,13 +79,15 @@ jobs:
           TAG=""
           if [ "$EVENT_NAME" = "push" ] && [ "$REF_TYPE" = "tag" ]; then
             TAG="$REF_NAME"
-            if ! [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-              fail "tag must match vMAJOR.MINOR.PATCH: $TAG"
+            if ! [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)([A-Za-z0-9.-]*)$ ]]; then
+              fail "tag must match vMAJOR.MINOR.PATCH[-PRE]: $TAG"
             fi
             major=$((10#${BASH_REMATCH[1]}))
             minor=$((10#${BASH_REMATCH[2]}))
             patch=$((10#${BASH_REMATCH[3]}))
-            VERSION="${major}.${minor}.${patch}"
+            SUFFIX="${BASH_REMATCH[4]}"
+            if [ -n "$SUFFIX" ] && [ "${SUFFIX:0:1}" != "-" ]; then SUFFIX="-$SUFFIX"; fi
+            VERSION="${major}.${minor}.${patch}${SUFFIX}"
             VERSION_CODE=$((major * 10000 + minor * 100 + patch))
             [ "$VERSION" = "$GRADLE_NAME" ] || fail "tag version $VERSION != app versionName $GRADLE_NAME"
             [ "$VERSION_CODE" = "$GRADLE_CODE" ] || fail "tag versionCode $VERSION_CODE != app versionCode $GRADLE_CODE"
