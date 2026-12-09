@@ -1,0 +1,21 @@
+{
+  "schema": 2,
+  "package": "cn.mcloud.mclash",
+  "version": "0.0.1-beta",
+  "versionCode": 1,
+  "minSdk": 31,
+  "abi": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "sha256": "672ad463cc004096978d4df3072645d12e165cc44de2a265f1b787e3e5861677",
+  "size": 51478412,
+  "urls": [
+    "https://gitee.com/wxbns/MClashForAndroid/releases/download/v0.0.1beta/MClash-0.0.1-beta.apk",
+    "https://github.com/Mcloud136/MClashForAndroid/releases/download/v0.0.1beta/MClash-0.0.1-beta.apk"
+  ],
+  "notes": "MClash Android 0.0.1-beta",
+  "rollbackGuard": 1,
+  "keyId": "16d663adb41066e56da941d7d063cde141315eae59273cab3279ef67182acf61",
+  "signature": "fbc9b212908910c3756f26b3785917245775b1e2447d2414f2129dd6f18fd72efc8c0e4f92a279f406db3e2f6c4ae30b5275463327911e34507c2b49d5aae508"
+}
